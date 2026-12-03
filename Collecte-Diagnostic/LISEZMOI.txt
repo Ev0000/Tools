@@ -1,0 +1,89 @@
+COLLECTE-DIAGNOSTIC.PS1 - MODE D'EMPLOI
+=======================================
+
+Ce script collecte en une seule commande les informations utiles pour diagnostiquer
+un PC Windows 10/11 : matériel détaillé, pilotes, journaux d'événements, plantages,
+logiciels, mises à jour, démarrage, énergie et mesures de performance.
+Il est en lecture seule : il ne modifie rien sur la machine.
+
+
+RÉSULTAT
+--------
+- Un fichier Diagnostic_<PC>_<date>.zip est TOUJOURS déposé sur le Bureau
+  de l'utilisateur connecté, même si le script est lancé avec un autre compte admin.
+- Le zip contient Rapport.md (le rapport à donner à l'IA), Echantillons.csv
+  (les mesures de performance) et les annexes si l'option -Complet est utilisée.
+- Si Outlook classique est installé ET configuré avec un compte, un mail est préparé
+  pour cyrille@parinaud.com avec le zip en pièce jointe. L'utilisateur n'a plus qu'à
+  cliquer sur Envoyer. Avec le nouvel Outlook ou sans compte configuré, aucun mail
+  n'est préparé, mais le zip reste sur le Bureau.
+
+
+LANCEMENT
+---------
+1. Déposer le fichier Collecte-Diagnostic.ps1 sur le Bureau de l'utilisateur.
+2. Ouvrir PowerShell en tant qu'administrateur. Sans droits admin, le script
+   fonctionne quand même, mais certaines sections sont incomplètes.
+3. Se placer sur le Bureau :
+       Set-Location ([Environment]::GetFolderPath('Desktop'))
+4. Lancer la commande (voir l'exemple ci-dessous).
+
+
+EXEMPLE
+-------
+powershell -ExecutionPolicy Bypass -File .\Collecte-Diagnostic.ps1 -Complet -SansMail -Echantillon 120
+
+Cette commande lit les 7 derniers jours de journaux, mesure les performances
+pendant 2 minutes, ajoute les annexes complètes (dxdiag, msinfo32, DISM, rapports
+énergie/veille/batterie, minidumps) et dépose le zip sur le Bureau, sans préparer de mail.
+
+
+OPTIONS (toutes facultatives)
+-----------------------------
+-Symptome "..."       Description libre du problème, recopiée en tête du rapport.
+
+-Incidents "..."      Heures approximatives des pannes, ex. "aujourd'hui 14h30, hier 17h".
+                      C'est ce qui aide le plus l'analyse.
+
+-Jours N              Nombre de jours d'historique lus dans les journaux (défaut : 7).
+
+-Echantillon N        Durée de la mesure de performance, en secondes (défaut : 30).
+                      Mettre 600 ou plus pour faire tourner le PC normalement
+                      et capter un problème intermittent.
+
+-Complet              Ajoute dxdiag, msinfo32, la vérification DISM et les rapports
+                      énergie, veille et batterie. Compte quelques minutes de plus.
+
+-Anonymiser           Masque le nom d'utilisateur, le nom du PC, les numéros de série,
+                      les IP privées, les adresses MAC et les e-mails.
+
+-SansMail             Ne prépare pas de mail Outlook. Le zip est déposé sur le Bureau
+                      dans tous les cas.
+
+-Destinataire "..."   Envoie le mail à une autre adresse (défaut : cyrille@parinaud.com).
+
+-Sortie "C:\..."      Dépose le zip ailleurs que sur le Bureau.
+
+
+
+ÉCRANS BLEUS
+------------
+Le rapport liste les fichiers de vidage présents (C:\Windows\Minidump) et l'historique
+des codes d'arrêt sur 90 jours. Avec -Complet (et en administrateur), les 5 minidumps
+les plus récents sont copiés dans le zip (dossier Minidump), pour une analyse ultérieure
+avec WinDbg. Ils ne sont pas anonymisables. Le MEMORY.DMP complet n'est pas copié (trop gros).
+
+
+EXEMPLE COMPLET
+---------------
+powershell -ExecutionPolicy Bypass -File .\Collecte-Diagnostic.ps1 -Symptome "Écran ou clavier/souris figés quelques secondes" -Incidents "aujourd'hui vers 14h30" -Jours 14 -Echantillon 600 -Complet -Anonymiser
+
+
+À SAVOIR
+--------
+- Pendant la mesure de performance, utiliser le PC normalement. Si le problème
+  survient pendant ce temps, noter l'heure.
+- Relire le rapport avant de l'envoyer : il peut contenir des noms de logiciels,
+  de périphériques ou de fichiers.
+- "-ExecutionPolicy Bypass" autorise ce script pour ce lancement uniquement,
+  sans changer la configuration du PC.
